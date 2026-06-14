@@ -1,0 +1,216 @@
+local Kitsune = {}
+Kitsune.__index = Kitsune
+
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+
+local Theme = {
+	Background = Color3.fromRGB(15,15,15),
+	Secondary = Color3.fromRGB(22,22,22),
+	Accent = Color3.fromRGB(255,136,0),
+
+	Text = Color3.fromRGB(255,255,255),
+	SubText = Color3.fromRGB(180,180,180)
+}
+
+function Kitsune:CreateWindow(Config)
+	Config = Config or {}
+
+	local Player = Players.LocalPlayer
+
+	local Gui = Instance.new("ScreenGui")
+	Gui.Name = "KitsuneUI"
+	Gui.ResetOnSpawn = false
+	Gui.Parent = Player:WaitForChild("PlayerGui")
+
+	local Main = Instance.new("Frame")
+	Main.Parent = Gui
+	Main.Size = UDim2.fromOffset(700,450)
+	Main.Position = UDim2.new(.5,-350,.5,-225)
+	Main.BackgroundColor3 = Theme.Background
+	Main.Active = true
+	Main.Draggable = true
+
+	Instance.new("UICorner", Main).CornerRadius = UDim.new(0,16)
+
+	local Stroke = Instance.new("UIStroke")
+	Stroke.Parent = Main
+	Stroke.Color = Theme.Accent
+	Stroke.Thickness = 2
+
+	local Topbar = Instance.new("Frame")
+	Topbar.Parent = Main
+	Topbar.Size = UDim2.new(1,0,0,50)
+	Topbar.BackgroundColor3 = Theme.Secondary
+
+	Instance.new("UICorner", Topbar).CornerRadius = UDim.new(0,16)
+
+	local Title = Instance.new("TextLabel")
+	Title.Parent = Topbar
+	Title.BackgroundTransparency = 1
+	Title.Size = UDim2.new(1,0,1,0)
+	Title.Text = Config.Title or "Kitsune Hub"
+	Title.Font = Enum.Font.GothamBold
+	Title.TextSize = 22
+	Title.TextColor3 = Theme.Text
+
+	local Sidebar = Instance.new("Frame")
+	Sidebar.Parent = Main
+	Sidebar.Position = UDim2.fromOffset(0,50)
+	Sidebar.Size = UDim2.new(0,70,1,-50)
+	Sidebar.BackgroundColor3 = Theme.Secondary
+
+	local SideLayout = Instance.new("UIListLayout")
+	SideLayout.Parent = Sidebar
+	SideLayout.Padding = UDim.new(0,8)
+
+	local Content = Instance.new("Frame")
+	Content.Parent = Main
+	Content.Position = UDim2.fromOffset(80,60)
+	Content.Size = UDim2.new(1,-90,1,-70)
+	Content.BackgroundTransparency = 1
+
+	local Window = {}
+
+	function Window:CreateTab(Name)
+		local TabButton = Instance.new("TextButton")
+		TabButton.Parent = Sidebar
+		TabButton.Size = UDim2.new(1,-10,0,50)
+		TabButton.Text = string.sub(Name,1,1)
+		TabButton.Font = Enum.Font.GothamBold
+		TabButton.TextSize = 20
+		TabButton.TextColor3 = Theme.Text
+		TabButton.BackgroundColor3 = Theme.Background
+
+		Instance.new("UICorner", TabButton).CornerRadius = UDim.new(0,12)
+
+		local Page = Instance.new("ScrollingFrame")
+		Page.Parent = Content
+		Page.Size = UDim2.new(1,0,1,0)
+		Page.BackgroundTransparency = 1
+		Page.Visible = false
+		Page.CanvasSize = UDim2.new()
+
+		local Layout = Instance.new("UIListLayout")
+		Layout.Parent = Page
+		Layout.Padding = UDim.new(0,10)
+
+		Layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+			Page.CanvasSize = UDim2.fromOffset(
+				0,
+				Layout.AbsoluteContentSize.Y + 10
+			)
+		end)
+
+		TabButton.MouseButton1Click:Connect(function()
+			for _,v in pairs(Content:GetChildren()) do
+				if v:IsA("ScrollingFrame") then
+					v.Visible = false
+				end
+			end
+
+			Page.Visible = true
+		end)
+
+		if #Content:GetChildren() == 1 then
+			Page.Visible = true
+		end
+
+		local Tab = {}
+
+		function Tab:CreateButton(Config)
+			local Button = Instance.new("TextButton")
+			Button.Parent = Page
+			Button.Size = UDim2.new(1,-10,0,45)
+			Button.BackgroundColor3 = Theme.Secondary
+			Button.Text = Config.Name
+
+			Button.Font = Enum.Font.GothamBold
+			Button.TextColor3 = Theme.Text
+			Button.TextSize = 15
+
+			Instance.new("UICorner", Button).CornerRadius = UDim.new(0,12)
+
+			Button.MouseButton1Click:Connect(function()
+				if Config.Callback then
+					Config.Callback()
+				end
+			end)
+		end
+
+		function Tab:CreateToggle(Config)
+			local Enabled = Config.Default or false
+
+			local Holder = Instance.new("Frame")
+			Holder.Parent = Page
+			Holder.Size = UDim2.new(1,-10,0,50)
+			Holder.BackgroundColor3 = Theme.Secondary
+
+			Instance.new("UICorner", Holder).CornerRadius = UDim.new(0,12)
+
+			local Label = Instance.new("TextLabel")
+			Label.Parent = Holder
+			Label.BackgroundTransparency = 1
+			Label.Position = UDim2.fromOffset(10,0)
+			Label.Size = UDim2.new(.7,0,1,0)
+			Label.Text = Config.Name
+			Label.TextXAlignment = Enum.TextXAlignment.Left
+			Label.Font = Enum.Font.GothamBold
+			Label.TextColor3 = Theme.Text
+
+			local Track = Instance.new("Frame")
+			Track.Parent = Holder
+			Track.Size = UDim2.fromOffset(50,24)
+			Track.Position = UDim2.new(1,-70,.5,-12)
+
+			Track.BackgroundColor3 = Enabled and Theme.Accent or Color3.fromRGB(40,40,40)
+
+			Instance.new("UICorner", Track).CornerRadius = UDim.new(1,0)
+
+			local Knob = Instance.new("Frame")
+			Knob.Parent = Track
+			Knob.Size = UDim2.fromOffset(20,20)
+			Knob.Position = Enabled
+				and UDim2.new(1,-22,.5,-10)
+				or UDim2.new(0,2,.5,-10)
+
+			Knob.BackgroundColor3 = Color3.new(1,1,1)
+
+			Instance.new("UICorner", Knob).CornerRadius = UDim.new(1,0)
+
+			local Click = Instance.new("TextButton")
+			Click.Parent = Holder
+			Click.Size = UDim2.new(1,0,1,0)
+			Click.BackgroundTransparency = 1
+			Click.Text = ""
+
+			Click.MouseButton1Click:Connect(function()
+				Enabled = not Enabled
+
+				TweenService:Create(
+					Knob,
+					TweenInfo.new(.2),
+					{
+						Position = Enabled
+							and UDim2.new(1,-22,.5,-10)
+							or UDim2.new(0,2,.5,-10)
+					}
+				):Play()
+
+				Track.BackgroundColor3 =
+					Enabled and Theme.Accent
+					or Color3.fromRGB(40,40,40)
+
+				if Config.Callback then
+					Config.Callback(Enabled)
+				end
+			end)
+		end
+
+		return Tab
+	end
+
+	return Window
+end
+
+return Kitsune
